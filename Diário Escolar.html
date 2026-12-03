@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diário Escolar</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{background:#f1f5f9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style>
+</head>
+<body class="text-slate-800">
+<div id="root"></div>
+<script>
+const {useState,useEffect,useMemo}=React;
+const html=htm.bind(React.createElement);
+
+/* ---------- Banco local (IndexedDB) ---------- */
+const KEYS={professores:'id',turmas:'id',alunos:'id',chamadas:'key',meta:'k'};
+let db;
+const P=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const DB={
+  open:()=>new Promise((ok,no)=>{const q=indexedDB.open('diario_escolar',1);
+    q.onupgradeneeded=()=>{for(const s in KEYS)q.result.createObjectStore(s,{keyPath:KEYS[s],autoIncrement:KEYS[s]==='id'})};
+    q.onsuccess=()=>{db=q.result;ok()};q.onerror=()=>no(q.error)}),
+  st:(s,m='readonly')=>db.transaction(s,m).objectStore(s),
+  all:s=>P(DB.st(s).getAll()),
+  put:(s,v)=>P(DB.st(s,'readwrite').put(v)),
+  del:(s,k)=>P(DB.st(s,'readwrite').delete(k)),
+  clear:s=>P(DB.st(s,'readwrite').clear()),
+};
+async function seed(){
+  if(await P(DB.st('meta').get('seed')))return;
+  const pr=[];for(const n of['Prof. Carlos Almeida','Profa. Mariana Souza'])pr.push(await DB.put('professores',{nome:n}));
+  const t1=await DB.put('turmas',{nome:'1º Ano A - Ensino Médio',profIds:[pr[0]]});
+  const t2=await DB.put('turmas',{nome:'2º Ano B - Técnico',profIds:[pr[1]]});
+  const al=[['Ana Beatriz Lima',t1],['Bruno Henrique Costa',t1],['Camila Ferreira',t1],['Daniel Oliveira',t1],['Eduarda Martins',t1],
+            ['Felipe Santos',t2],['Gabriela Rocha',t2],['Heitor Pereira',t2],['Isabela Nunes',t2],['João Pedro Ribeiro',t2]];
+  let i=1;for(const[n,t]of al)await DB.put('alunos',{nome:n,matricula:'2026'+String(i++).padStart(3,'0'),turmaId:t});
+  await DB.put('meta',{k:'seed',v:1});
+}
+async function loadAll(){const o={};for(const s of['professores','turmas','alunos','chamadas'])o[s]=await DB.all(s);return o}
+
+/* ---------- Utilidades ---------- */
+const hoje=()=>new Date().toLocaleDateString('sv-SE');
+const dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const dmy=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+const norm=s=>String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function baixar(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove()}
+function baixarXlsx(aoa,nome){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Planilha');
+  baixar(new Blob([XLSX.write(wb,{type:'array',bookType:nome.endsWith('.csv')?'csv':'xlsx'})]),nome)}
+const inp='w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const btn='rounded-lg px-4 py-2.5 font-semibold text-sm transition active:scale-95 ';
+const pri=btn+'bg-indigo-700 text-white hover:bg-indigo-800';
+const sec=btn+'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50';
+const card='bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5';
+
+/* ---------- Tela 1: Chamada ---------- */
+const ST={P:['Presente','bg-emerald-600 text-white border-emerald-600','text-emerald-700 border-emerald-300 hover:bg-emerald-50'],
+          T:['Atraso','bg-amber-500 text-white border-amber-500','text-amber-700 border-amber-300 hover:bg-amber-50'],
+          F:['Falta','bg-red-600 text-white border-red-600','text-red-700 border-red-300 hover:bg-red-50']};
+function Chamada({D,reload,toast}){
+  const [prof,setProf]=useState(''),[turma,setTurma]=useState(''),[data,setData]=useState(hoje()),[rows,setRows]=useState({});
+  const turmas=D.turmas.filter(t=>!prof||!(t.profIds||[]).length||t.profIds.includes(+prof));
+  const alunos=useMemo(()=>D.alunos.filter(a=>a.turmaId==turma).sort((a,b)=>a.nome.localeCompare(b.nome)),[D,turma]);
+  useEffect(()=>{const r={};D.chamadas.filter(c=>c.turmaId==turma&&c.data==data).forEach(c=>{r[c.alunoId]={status:c.status,obs:c.obs||''}});setRows(r)},[turma,data,D.chamadas]);
+  const set=(id,p)=>setRows(r=>({...r,[id]:{...r[id],...p}}));
+  const saved=D.chamadas.some(c=>c.turmaId==turma&&c.data==data);
+  const marcarTodos=()=>{const r={...rows};alunos.forEach(a=>r[a.id]={...r[a.id],status:'P'});setRows(r)};
+  async function salvar(){
+    if(!prof)return toast('Selecione o professor.','err');
+    if(!turma)return toast('Selecione a turma.','err');
+    const lista=alunos.filter(a=>rows[a.id]?.status);
+    if(!lista.length)return toast('Marque ao menos um aluno.','err');
+    for(const a of lista)await DB.put('chamadas',{key:`${turma}|${data}|${a.id}`,turmaId:+turma,data,alunoId:a.id,profId:+prof,status:rows[a.id].status,obs:rows[a.id].obs||''});
+    await reload();toast(`Chamada ${saved?'atualizada':'salva'}: ${lista.length} aluno(s).`);
+  }
+  const cont=s=>alunos.filter(a=>rows[a.id]?.status===s).length;
+  return html`<div class="space-y-4">
+    <div class=${card+' grid gap-3 sm:grid-cols-3'}>
+      <label class="block text-sm font-medium">Professor<select class=${inp} value=${prof} onChange=${e=>{setProf(e.target.value);setTurma('')}}><option value="">Selecione…</option>${D.professores.map(p=>html`<option key=${p.id} value=${p.id}>${p.nome}</option>`)}</select></label>
+      <label class="block text-sm font-medium">Turma<select class=${inp} value=${turma} onChange=${e=>setTurma(e.target.value)}><option value="">Selecione…</option>${turmas.map(t=>html`<option key=${t.id} value=${t.id}>${t.nome}</option>`)}</select></label>
+      <label class="block text-sm font-medium">Data<input type="date" class=${inp} value=${data} onChange=${e=>setData(e.target.value)}/></label>
+    </div>
+    ${turma&&html`<div class=${card}>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <button class=${btn+'bg-emerald-600 text-white hover:bg-emerald-700'} onClick=${marcarTodos}>✓ Marcar Todos como Presente (P)</button>
+        ${saved&&html`<span class="text-xs font-semibold bg-indigo-100 text-indigo-800 rounded-full px-3 py-1">Chamada já registrada — editando</span>`}
+        <span class="ml-auto text-sm text-slate-600">P: <b>${cont('P')}</b> · T: <b>${cont('T')}</b> · F: <b>${cont('F')}</b> · de ${alunos.length}</span>
+      </div>
+      ${!alunos.length&&html`<p class="text-slate-500">Nenhum aluno matriculado nesta turma.</p>`}
+      <ul class="divide-y divide-slate-100">${alunos.map((a,i)=>html`<li key=${a.id} class="py-3 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
+        <div class="lg:w-1/3 font-medium"><span class="text-slate-400 mr-2 text-sm">${i+1}.</span>${a.nome}<span class="block lg:inline lg:ml-2 text-xs text-slate-400">${a.matricula||''}</span></div>
+        <div class="flex gap-2" role="radiogroup">${Object.keys(ST).map(k=>html`<button key=${k} role="radio" aria-checked=${rows[a.id]?.status===k} title=${ST[k][0]}
+          onClick=${()=>set(a.id,{status:k})} class=${'w-14 h-11 rounded-lg border-2 font-bold text-lg transition '+(rows[a.id]?.status===k?ST[k][1]:'bg-white '+ST[k][2])}>${k}</button>`)}</div>
+        <input class=${inp+' lg:flex-1'} placeholder="Observação (opcional)" value=${rows[a.id]?.obs||''} onChange=${e=>set(a.id,{obs:e.target.value})}/>
+      </li>`)}</ul>
+      <div class="mt-5 flex justify-end"><button class=${pri+' w-full sm:w-auto text-base'} onClick=${salvar}>💾 Salvar Chamada</button></div>
+    </div>`}
+  </div>`;
+}
+
+/* ---------- Tela 2: Consulta ---------- */
+function Consulta({D,toast}){
+  const [turma,setTurma]=useState(''),[aluno,setAluno]=useState(''),[ini,setIni]=useState(''),[fim,setFim]=useState(''),[busca,setBusca]=useState('');
+  const opts=D.alunos.filter(a=>!turma||a.turmaId==turma).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const tn=id=>D.turmas.find(t=>t.id===id)?.nome||'—';
+  const res=useMemo(()=>{
+    return opts.filter(a=>(!aluno||a.id==aluno)&&(!busca||norm(a.nome).includes(norm(busca)))).map(a=>{
+      const cs=D.chamadas.filter(c=>c.alunoId===a.id&&(!ini||c.data>=ini)&&(!fim||c.data<=fim)).sort((x,y)=>x.data.localeCompare(y.data));
+      const P=cs.filter(c=>c.status==='P').length,T=cs.filter(c=>c.status==='T'),F=cs.filter(c=>c.status==='F');
+      return {a,total:cs.length,P,T:T.length,F:F.length,dT:T.map(c=>dm(c.data)),dF:F.map(c=>dm(c.data)),pct:cs.length?(P+T.length)/cs.length*100:null};
+    }).filter(r=>r.total||aluno);
+  },[D,turma,aluno,ini,fim,busca]);
+  const exportar=()=>{
+    if(!res.length)return toast('Nada para exportar.','err');
+    baixarXlsx([['Aluno','Turma','Total de Aulas','Presenças','Atrasos','Faltas','Frequência %','Datas das Faltas','Datas dos Atrasos'],
+      ...res.map(r=>[r.a.nome,tn(r.a.turmaId),r.total,r.P,r.T,r.F,r.pct==null?'':+r.pct.toFixed(1),r.dF.join(', '),r.dT.join(', ')])],'relatorio-frequencia.csv');
+    toast('Relatório exportado.');
+  };
+  return html`<div class="space-y-4">
+    <div class=${card+' grid gap-3 sm:grid-cols-2 lg:grid-cols-5'}>
+      <label class="block text-sm font-medium">Turma<select class=${inp} value=${turma} onChange=${e=>{setTurma(e.target.value);setAluno('')}}><option value="">Todas as turmas</option>${D.turmas.map(t=>html`<option key=${t.id} value=${t.id}>${t.nome}</option>`)}</select></label>
+      <label class="block text-sm font-medium">Aluno<select class=${inp} value=${aluno} onChange=${e=>setAluno(e.target.value)}><option value="">Todos</option>${opts.map(a=>html`<option key=${a.id} value=${a.id}>${a.nome}</option>`)}</select></label>
+      <label class="block text-sm font-medium">Buscar nome<input class=${inp} placeholder="Digite…" value=${busca} onChange=${e=>setBusca(e.target.value)}/></label>
+      <label class="block text-sm font-medium">Data inicial<input type="date" class=${inp} value=${ini} onChange=${e=>setIni(e.target.value)}/></label>
+      <label class="block text-sm font-medium">Data final<input type="date" class=${inp} value=${fim} onChange=${e=>setFim(e.target.value)}/></label>
+    </div>
+    <div class=${card}>
+      <div class="flex items-center justify-between mb-3 gap-2"><h2 class="font-bold text-lg">Resumo por aluno</h2><button class=${pri} onClick=${exportar}>⬇ Exportar CSV</button></div>
+      <p class="text-xs text-slate-500 mb-3">Frequência = (Presenças + Atrasos) ÷ Total de aulas. Abaixo de 75% em vermelho.</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm min-w-[760px]">
+        <thead><tr class="text-left text-slate-600 border-b-2 border-slate-200"><th class="py-2 pr-2">Aluno / Turma</th><th class="px-2 text-center">Aulas</th><th class="px-2 text-center">P</th><th class="px-2 text-center">T</th><th class="px-2 text-center">F</th><th class="px-2 text-center">Freq.</th><th class="px-2">Faltas e Atrasos</th></tr></thead>
+        <tbody>${res.map(r=>html`<tr key=${r.a.id} class="border-b border-slate-100 align-top">
+          <td class="py-2 pr-2"><div class="font-medium">${r.a.nome}</div><div class="text-xs text-slate-500">${tn(r.a.turmaId)}</div></td>
+          <td class="px-2 text-center">${r.total}</td><td class="px-2 text-center text-emerald-700 font-semibold">${r.P}</td>
+          <td class="px-2 text-center text-amber-600 font-semibold">${r.T}</td><td class="px-2 text-center text-red-600 font-semibold">${r.F}</td>
+          <td class=${'px-2 text-center font-bold '+(r.pct!=null&&r.pct<75?'text-red-600 bg-red-50 rounded':'')}>${r.pct==null?'—':r.pct.toFixed(1)+'%'}</td>
+          <td class="px-2 text-xs leading-relaxed"><span class="text-red-600 font-semibold">Faltas:</span> ${r.dF.join(', ')||'—'} <span class="text-slate-300">|</span> <span class="text-amber-600 font-semibold">Atrasos:</span> ${r.dT.join(', ')||'—'}</td></tr>`)}</tbody>
+      </table></div>
+      ${!res.length&&html`<p class="text-center text-slate-500 py-6">Nenhum registro encontrado para os filtros.</p>`}
+    </div>
+  </div>`;
+}
+
+/* ---------- Tela 3: Gestão ---------- */
+function Gestao({D,reload,toast}){
+  const [np,setNp]=useState(''),[nt,setNt]=useState(''),[na,setNa]=useState(''),[nm,setNm]=useState(''),[nat,setNat]=useState(''),[over,setOver]=useState(false);
+  const add=async(store,v,clr)=>{await DB.put(store,v);clr('');await reload();toast('Cadastrado com sucesso.')};
+  const rmChamadas=async f=>{for(const c of D.chamadas.filter(f))await DB.del('chamadas',c.key)};
+  const delProf=async p=>{if(!confirm('Remover '+p.nome+'?'))return;await DB.del('professores',p.id);
+    for(const t of D.turmas.filter(t=>(t.profIds||[]).includes(p.id)))await DB.put('turmas',{...t,profIds:t.profIds.filter(x=>x!==p.id)});await reload();toast('Professor removido.')};
+  const delTurma=async t=>{if(!confirm(`Remover a turma "${t.nome}", seus alunos e chamadas?`))return;
+    await rmChamadas(c=>c.turmaId===t.id);for(const a of D.alunos.filter(a=>a.turmaId===t.id))await DB.del('alunos',a.id);await DB.del('turmas',t.id);await reload();toast('Turma removida.')};
+  const delAluno=async a=>{if(!confirm('Remover '+a.nome+' e suas chamadas?'))return;await rmChamadas(c=>c.alunoId===a.id);await DB.del('alunos',a.id);await reload();toast('Aluno removido.')};
+
+  async function importar(file){
+    try{
+      const wb=XLSX.read(await file.arrayBuffer());
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      const get=(r,k)=>{const key=Object.keys(r).find(x=>norm(x)===k);return key?String(r[key]).trim():''};
+      const profs=new Map(D.professores.map(p=>[norm(p.nome),p])),turmas=new Map(D.turmas.map(t=>[norm(t.nome),t]));
+      const alunos=new Set(D.alunos.map(a=>a.turmaId+'|'+(a.matricula?norm(a.matricula):norm(a.nome))));
+      let cp=0,ct=0,ca=0;
+      for(const r of rows){
+        const tN=get(r,'turma'),pN=get(r,'professor'),aN=get(r,'aluno'),mat=get(r,'matricula');
+        let p=null,t=null;
+        if(pN){p=profs.get(norm(pN));if(!p){p={nome:pN};p.id=await DB.put('professores',p);profs.set(norm(pN),p);cp++}}
+        if(tN){t=turmas.get(norm(tN));if(!t){t={nome:tN,profIds:[]};t.id=await DB.put('turmas',t);turmas.set(norm(tN),t);ct++}
+          if(p&&!t.profIds.includes(p.id)){t.profIds.push(p.id);await DB.put('turmas',t)}}
+        if(aN&&t){const k=t.id+'|'+(mat?norm(mat):norm(aN));
+          if(!alunos.has(k)){await DB.put('alunos',{nome:aN,matricula:mat,turmaId:t.id});alunos.add(k);ca++}}
+      }
+      await reload();toast(`Importação: ${ct} turma(s), ${cp} professor(es) e ${ca} aluno(s) novos.`);
+    }catch(e){console.error(e);toast('Não foi possível ler a planilha.','err')}
+  }
+  const modelo=()=>baixarXlsx([['Turma','Professor','Aluno','Matricula'],['1º Ano A - Ensino Médio','Prof. Carlos Almeida','Ana Beatriz Lima','2026001'],['2º Ano B - Técnico','Profa. Mariana Souza','Felipe Santos','2026006']],'modelo-diario-escolar.xlsx');
+  const backup=async()=>{baixar(new Blob([JSON.stringify(await loadAll())],{type:'application/json'}),`backup-diario-${hoje()}.json`);toast('Backup exportado.')};
+  async function restaurar(file){
+    try{const o=JSON.parse(await file.text());
+      if(!o.alunos||!o.turmas||!o.professores||!o.chamadas)throw 0;
+      if(!confirm('Isso substituirá TODOS os dados atuais. Continuar?'))return;
+      for(const s of['professores','turmas','alunos','chamadas'])await DB.clear(s),await Promise.all(o[s].map(v=>DB.put(s,v)));
+      await reload();toast('Backup restaurado.');
+    }catch(e){toast('Arquivo de backup inválido.','err')}
+  }
+  const ptn=id=>D.turmas.find(t=>t.id===id)?.nome||'';
+  const List=({items,label,onDel})=>html`<ul class="mt-3 max-h-44 overflow-y-auto divide-y divide-slate-100 text-sm">${items.map(i=>html`<li key=${i.id} class="py-1.5 flex justify-between gap-2"><span>${label(i)}</span><button class="text-red-600 font-semibold" aria-label="Remover" onClick=${()=>onDel(i)}>Remover</button></li>`)}</ul>`;
+  return html`<div class="space-y-4">
+    <div class=${card}>
+      <h2 class="font-bold text-lg mb-3">Importar planilha</h2>
+      <label onDragOver=${e=>{e.preventDefault();setOver(true)}} onDragLeave=${()=>setOver(false)} onDrop=${e=>{e.preventDefault();setOver(false);e.dataTransfer.files[0]&&importar(e.dataTransfer.files[0])}}
+        class=${'block cursor-pointer text-center rounded-xl border-2 border-dashed p-8 '+(over?'border-indigo-600 bg-indigo-50':'border-slate-300 bg-slate-50')}>
+        <div class="text-3xl">📄</div><div class="font-semibold mt-1">Arraste a planilha aqui ou toque para escolher</div>
+        <div class="text-xs text-slate-500">.xlsx, .xls ou .csv — colunas: Turma, Professor, Aluno, Matricula</div>
+        <input type="file" class="hidden" accept=".xlsx,.xls,.csv" onChange=${e=>{e.target.files[0]&&importar(e.target.files[0]);e.target.value=''}}/>
+      </label>
+      <div class="mt-3 flex flex-wrap gap-2"><button class=${sec} onClick=${modelo}>⬇ Baixar Planilha Modelo (.xlsx)</button></div>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-3">
+      <div class=${card}><h3 class="font-bold mb-2">Professores (${D.professores.length})</h3>
+        <div class="flex gap-2"><input class=${inp} placeholder="Nome do professor" value=${np} onChange=${e=>setNp(e.target.value)}/><button class=${pri} onClick=${()=>np.trim()&&add('professores',{nome:np.trim()},setNp)}>+</button></div>
+        <${List} items=${D.professores} label=${p=>p.nome} onDel=${delProf}/></div>
+      <div class=${card}><h3 class="font-bold mb-2">Turmas (${D.turmas.length})</h3>
+        <div class="flex gap-2"><input class=${inp} placeholder="Nome da turma" value=${nt} onChange=${e=>setNt(e.target.value)}/><button class=${pri} onClick=${()=>nt.trim()&&add('turmas',{nome:nt.trim(),profIds:[]},setNt)}>+</button></div>
+        <${List} items=${D.turmas} label=${t=>t.nome} onDel=${delTurma}/></div>
+      <div class=${card}><h3 class="font-bold mb-2">Alunos (${D.alunos.length})</h3>
+        <div class="space-y-2"><input class=${inp} placeholder="Nome do aluno" value=${na} onChange=${e=>setNa(e.target.value)}/>
+          <input class=${inp} placeholder="Matrícula (opcional)" value=${nm} onChange=${e=>setNm(e.target.value)}/>
+          <div class="flex gap-2"><select class=${inp} value=${nat} onChange=${e=>setNat(e.target.value)}><option value="">Turma…</option>${D.turmas.map(t=>html`<option key=${t.id} value=${t.id}>${t.nome}</option>`)}</select>
+          <button class=${pri} onClick=${()=>{if(!na.trim()||!nat)return toast('Informe nome e turma.','err');add('alunos',{nome:na.trim(),matricula:nm.trim(),turmaId:+nat},()=>{setNa('');setNm('')})}}>+</button></div></div>
+        <${List} items=${[...D.alunos].sort((a,b)=>a.nome.localeCompare(b.nome))} label=${a=>html`${a.nome} <span class="text-xs text-slate-400">${ptn(a.turmaId)}</span>`} onDel=${delAluno}/></div>
+    </div>
+    <div class=${card}><h2 class="font-bold text-lg mb-2">Backup do banco de dados</h2>
+      <div class="flex flex-wrap gap-2"><button class=${pri} onClick=${backup}>⬇ Exportar backup (JSON)</button>
+        <label class=${sec+' cursor-pointer'}>⬆ Restaurar backup<input type="file" accept=".json" class="hidden" onChange=${e=>{e.target.files[0]&&restaurar(e.target.files[0]);e.target.value=''}}/></label></div>
+      <p class="text-xs text-slate-500 mt-2">Os dados ficam salvos apenas neste navegador. Faça backups periódicos.</p></div>
+  </div>`;
+}
+
+/* ---------- App ---------- */
+function App(){
+  const [D,setD]=useState(null),[tab,setTab]=useState(0),[toastMsg,setToast]=useState(null),[erro,setErro]=useState('');
+  const reload=async()=>setD(await loadAll());
+  const toast=(m,t='ok')=>{setToast({m,t});clearTimeout(window.__t);window.__t=setTimeout(()=>setToast(null),3500)};
+  useEffect(()=>{(async()=>{try{await DB.open();await seed();await reload()}catch(e){console.error(e);setErro('Não foi possível abrir o banco de dados local neste navegador.')}})()},[]);
+  if(erro)return html`<div class="p-8 text-center text-red-700">${erro}</div>`;
+  if(!D)return html`<div class="p-8 text-center text-slate-500">Carregando…</div>`;
+  const tabs=['📋 Frequência','📊 Consulta e Relatórios','⚙️ Gestão e Importação'];
+  return html`<div class="min-h-screen">
+    <header class="bg-indigo-900 text-white sticky top-0 z-20 shadow">
+      <div class="max-w-6xl mx-auto px-4 pt-3"><h1 class="text-xl font-bold">🎓 Diário Escolar <span class="hidden sm:inline text-sm font-normal text-indigo-200">— Controle de Frequência</span></h1>
+        <nav class="flex gap-1 mt-2 overflow-x-auto">${tabs.map((t,i)=>html`<button key=${i} onClick=${()=>setTab(i)} class=${'whitespace-nowrap px-4 py-2.5 rounded-t-lg text-sm font-semibold '+(tab===i?'bg-slate-100 text-indigo-900':'text-indigo-100 hover:bg-indigo-800')}>${t}</button>`)}</nav></div>
+    </header>
+    <main class="max-w-6xl mx-auto p-3 sm:p-5">
+      ${tab===0&&html`<${Chamada} D=${D} reload=${reload} toast=${toast}/>`}
+      ${tab===1&&html`<${Consulta} D=${D} toast=${toast}/>`}
+      ${tab===2&&html`<${Gestao} D=${D} reload=${reload} toast=${toast}/>`}
+    </main>
+    ${toastMsg&&html`<div role="status" class=${'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-white font-medium max-w-[90vw] '+(toastMsg.t==='err'?'bg-red-700':'bg-emerald-700')}>${toastMsg.t==='err'?'⚠ ':'✓ '}${toastMsg.m}</div>`}
+  </div>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
