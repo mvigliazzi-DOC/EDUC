@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diário Escolar — Portal de Acesso</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  :root { color-scheme: light; }
+  body { background: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+</style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Cabeçalho Institucional -->
+  <header class="bg-indigo-900 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-8 sm:py-12">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-indigo-800 text-indigo-200 px-3 py-1 rounded-full mb-3">
+            Sistema Web Offline-First · GitHub Pages
+          </span>
+          <h1 class="text-3xl sm:text-4xl font-bold flex items-center gap-3">
+            <span>🎓</span> Diário Escolar
+          </h1>
+          <p class="mt-2 text-indigo-200 text-base sm:text-lg max-w-2xl">
+            Plataforma completa para controle de frequência, gestão de turmas, fichas individuais de EPI e registro de ocorrências escolares.
+          </p>
+        </div>
+        <div class="shrink-0">
+          <a href="./Diario_Escolar_V06.html"
+             class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-base px-6 py-4 shadow-lg transition active:scale-95 w-full sm:w-auto">
+            <span>🚀</span> Acessar o Sistema
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-5xl mx-auto px-4 py-8 flex-1 space-y-8">
+
+    <!-- Visão Geral das Funcionalidades -->
+    <section>
+      <h2 class="text-xl font-bold text-slate-900 mb-4">Funcionalidades do Sistema</h2>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-2xl mb-2">📋</div>
+          <h3 class="font-bold text-base text-indigo-950 mb-1">Chamada e Frequência</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Registro rápido de <strong>Presente (P)</strong>, <strong>Atraso (T)</strong> e <strong>Falta (F)</strong> por data e período (Manhã/Tarde), com marcação em lote, observações por aluno e acesso liberado a todas as turmas para qualquer professor.
+          </p>
+        </article>
+
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-2xl mb-2">📊</div>
+          <h3 class="font-bold text-base text-indigo-950 mb-1">Consulta e Relatórios PDF</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Filtros por turma, aluno, período e intervalo de datas, com cálculo automático de percentual de frequência (alerta visual abaixo de 75%) e exportação direta para relatório em <strong>PDF</strong>.
+          </p>
+        </article>
+
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-2xl mb-2">🧾</div>
+          <h3 class="font-bold text-base text-indigo-950 mb-1">Ficha Individual e EPIs</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Cadastro de responsável, contato com link direto para <strong>WhatsApp</strong> e controle de equipamentos de proteção individual (calçado, CA do calçado, camiseta e óculos de proteção).
+          </p>
+        </article>
+
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-2xl mb-2">📝</div>
+          <h3 class="font-bold text-base text-indigo-950 mb-1">Observações e Ocorrências</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Histórico cronológico de anotações pedagógicas e disciplinares por aluno, com identificação do responsável pelo registro, edição e exportação consolidada em PDF.
+          </p>
+        </article>
+
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-2xl mb-2">⚙️</div>
+          <h3 class="font-bold text-base text-indigo-950 mb-1">Gestão e Planilhas Excel</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Painel administrativo para cadastro de professores (com NIF e senha), turmas e alunos, incluindo importação em lote via planilhas <strong>.xlsx, .xls ou .csv</strong> com modelos prontos para download.
+          </p>
+        </article>
+
+        <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-2xl mb-2">💾</div>
+          <h3 class="font-bold text-base text-indigo-950 mb-1">Armazenamento Local e Backup</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Funciona sem servidor externo utilizando o banco <strong>IndexedDB</strong> do próprio navegador, com ferramenta integrada de exportação e restauração completa de backup em formato <strong>JSON</strong>.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Informações de Acesso e Uso no GitHub -->
+    <section class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <h2 class="text-lg font-bold text-slate-900 mb-3">Informações Importantes de Acesso</h2>
+      <div class="grid gap-4 sm:grid-cols-2 text-sm text-slate-700">
+        <div class="bg-slate-50 rounded-lg p-4 border border-slate-200">
+          <h3 class="font-bold text-indigo-950 mb-1">🔑 Perfis de Acesso</h3>
+          <ul class="space-y-1.5 list-disc list-inside text-slate-600">
+            <li><strong>Professor:</strong> Seleciona seu nome na lista; no primeiro acesso cria sua própria senha utilizando seu NIF cadastrado.</li>
+            <li><strong>Administrador:</strong> Gerencia cadastros, planilhas e backups (senha padrão inicial: <code class="bg-slate-200 px-1.5 py-0.5 rounded font-mono text-xs">123456</code>).</li>
+          </ul>
+        </div>
+        <div class="bg-amber-50 rounded-lg p-4 border border-amber-200">
+          <h3 class="font-bold text-amber-900 mb-1">⚠️ Persistência de Dados</h3>
+          <p class="text-amber-800 leading-relaxed">
+            Como a aplicação roda diretamente via GitHub Pages sem banco de dados em nuvem, os registros ficam armazenados localmente no navegador utilizado. Realize backups periódicos em <strong>JSON</strong> na aba de Gestão.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <span class="text-xs text-slate-500">Arquivo vinculado: <code class="font-mono text-slate-700">Diario_Escolar_V06.html</code></span>
+        <a href="./Diario_Escolar_V06.html"
+           class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-sm px-5 py-3 transition w-full sm:w-auto">
+          Abrir Diário Escolar →
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    Diário Escolar · Hospedado via GitHub Pages
+  </footer>
+
+</body>
+</html>
