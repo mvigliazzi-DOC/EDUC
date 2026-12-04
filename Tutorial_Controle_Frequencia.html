@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do Docente — Controle de Frequência</title>
+<style>
+  :root {
+    --primary: #312e81;
+    --primary-light: #4338ca;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #059669;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --info-bg: #eef2ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    padding: 36px 20px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(30, 27, 75, 0.15);
+  }
+  header .badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.16);
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 800;
+  }
+  header p {
+    margin: 0 auto;
+    max-width: 680px;
+    color: #c7d2fe;
+    font-size: 15px;
+  }
+  .container {
+    max-width: 920px;
+    margin: 28px auto 60px;
+    padding: 0 18px;
+  }
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .toc h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .toc a {
+    display: block;
+    text-decoration: none;
+    color: var(--text);
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .toc a:hover {
+    border-color: var(--primary-light);
+    background: var(--info-bg);
+    color: var(--primary);
+  }
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .sec-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 2px solid #f1f5f9;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .sec-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sec-header h2 {
+    margin: 0;
+    font-size: 20px;
+    color: var(--primary);
+  }
+  h3 {
+    font-size: 16px;
+    color: #0f172a;
+    margin: 20px 0 8px;
+  }
+  ol.steps {
+    padding-left: 20px;
+    margin: 10px 0;
+  }
+  ol.steps li {
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+  .ui-pill {
+    display: inline-block;
+    background: #e2e8f0;
+    color: #0f172a;
+    font-weight: 600;
+    font-size: 12.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+  }
+  .ui-pri { background: #312e81; color: #fff; border-color: #312e81; }
+  .ui-ok { background: #059669; color: #fff; border-color: #059669; }
+  .ui-warn { background: #f59e0b; color: #fff; border-color: #f59e0b; }
+  .ui-del { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .callout {
+    border-left: 4px solid var(--primary-light);
+    background: var(--info-bg);
+    padding: 13px 16px;
+    border-radius: 0 10px 10px 0;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .callout.warn {
+    border-left-color: var(--warning);
+    background: #fffbeb;
+    color: #78350f;
+  }
+  .callout.danger {
+    border-left-color: var(--danger);
+    background: #fef2f2;
+    color: #7f1d1d;
+  }
+  table.legend {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  table.legend th, table.legend td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+  }
+  table.legend th {
+    background: #f8fafc;
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .formula-box {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13.5px;
+    margin: 12px 0;
+  }
+  .print-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+  }
+  .btn-print {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-print:hover { background: var(--primary-light); }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 32px;
+  }
+  @media print {
+    body { background: #fff; }
+    .print-bar, .toc { display: none; }
+    section.card { box-shadow: none; break-inside: avoid; border: 1px solid #cbd5e1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Guia Rápido do Docente</div>
+  <h1>🎓 Controle de Frequência — Manual de Operação</h1>
+  <p>Passo a passo completo para acesso ao sistema, lançamento e exclusão de chamadas diárias, e emissão de relatórios com filtros.</p>
+</header>
+
+<div class="container">
+  <div class="print-bar">
+    <button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar Tutorial em PDF</button>
+  </div>
+
+  <nav class="toc">
+    <h2>Índice de Operações</h2>
+    <div class="toc-grid">
+      <a href="#login">1. Login e Primeiro Acesso</a>
+      <a href="#incluir">2. Incluir Frequência Diária</a>
+      <a href="#excluir">3. Excluir Frequência do Período</a>
+      <a href="#relatorios">4. Relatórios e Filtros</a>
+    </div>
+  </nav>
+
+  <!-- SEÇÃO 1: LOGIN -->
+  <section class="card" id="login">
+    <div class="sec-header">
+      <div class="sec-num">1</div>
+      <h2>Como Realizar Login no Sistema</h2>
+    </div>
+    <p>Ao abrir o arquivo do sistema <strong>Controle de Frequência</strong> no navegador, a tela inicial de autenticação será exibida na aba <strong>Professor</strong>.</p>
+
+    <h3>A) Primeiro Acesso (Docente ainda sem senha cadastrada)</h3>
+    <ol class="steps">
+      <li>Na tela de login, clique no link <span class="ui-pill">1º acesso — criar minha senha</span> (ou selecione seu nome no campo <strong>Professor</strong> e clique em <span class="ui-pill ui-pri">Entrar</span>; o sistema redirecionará automaticamente).</li>
+      <li>Preencha seu <strong>Nome</strong> exatamente como consta no cadastro institucional.</li>
+      <li>Informe seu número de <strong>NIF</strong>.</li>
+      <li>Digite uma senha pessoal no campo <strong>Criar senha</strong> (mínimo de <strong>4 caracteres</strong>) e repita-a em <strong>Confirmar senha</strong>.</li>
+      <li>Clique no botão <span class="ui-pill ui-pri">Criar senha e entrar</span>. Você será autenticado imediatamente na tela de chamadas.</li>
+    </ol>
+
+    <h3>B) Acessos Seguintes (Docente já possui senha)</h3>
+    <ol class="steps">
+      <li>Mantenha selecionada a aba <span class="ui-pill ui-pri">Professor</span>.</li>
+      <li>Selecione seu nome na lista suspensa <strong>Professor</strong>.</li>
+      <li>Digite sua senha no campo <strong>Senha</strong> e clique em <span class="ui-pill ui-pri">Entrar</span>.</li>
+    </ol>
+
+    <div class="callout">
+      <strong>Identificação no Cabeçalho:</strong> Após entrar, seu nome e seu <em>E-mail Educacional SENAI</em> (quando cadastrado) aparecem no canto superior direito da barra azul. Caso esqueça sua senha, solicite ao Administrador que clique em <em>Redefinir senha</em> na aba de Gestão para liberar um novo 1º acesso.
+    </div>
+  </section>
+
+  <!-- SEÇÃO 2: INCLUIR FREQUÊNCIA -->
+  <section class="card" id="incluir">
+    <div class="sec-header">
+      <div class="sec-num">2</div>
+      <h2>Como Incluir ou Editar Frequência Diária</h2>
+    </div>
+    <p>Após o login, o sistema abre diretamente na aba <span class="ui-pill">📋 Frequência</span>. Siga os passos abaixo para registrar a chamada:</p>
+
+    <ol class="steps">
+      <li><strong>Professor:</strong> Seu nome já virá selecionado e bloqueado automaticamente para garantir a autoria do registro.</li>
+      <li><strong>Turma:</strong> Selecione a turma desejada no campo <strong>Turma</strong>. A lista de alunos matriculados será carregada abaixo.</li>
+      <li><strong>Data:</strong> Confirme ou altere a data da aula (por padrão, o sistema já preenche com a data de hoje).</li>
+      <li><strong>Período:</strong> Escolha entre <span class="ui-pill">☀️ Manhã</span> ou <span class="ui-pill">🌇 Tarde</span>. Quando um período já possui chamada salva naquela data, ele exibe um sinal de visto (<strong>✓</strong>).</li>
+      <li><strong>Preenchimento rápido (opcional):</strong> Para agilizar, clique em <span class="ui-pill ui-ok">✓ Marcar Todos como Presente (P)</span> no topo da lista e altere apenas os alunos que faltaram ou chegaram atrasados.</li>
+      <li><strong>Marcação individual e observações:</strong> Para cada aluno, clique em uma das três opções de status e, se necessário, digite uma justificativa ou observação no campo lateral:</li>
+    </ol>
+
+    <table class="legend">
+      <thead>
+        <tr>
+          <th>Sigla</th>
+          <th>Significado</th>
+          <th>Impacto no Cálculo de Frequência</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="ui-pill ui-ok">P</span></td>
+          <td><strong>Presente</strong></td>
+          <td>Computado positivamente como presença integral na aula.</td>
+        </tr>
+        <tr>
+          <td><span class="ui-pill ui-warn">T</span></td>
+          <td><strong>Atraso</strong></td>
+          <td>Contabilizado como presença no percentual, mas registrado separadamente no histórico de atrasos.</td>
+        </tr>
+        <tr>
+          <td><span class="ui-pill ui-del">F</span></td>
+          <td><strong>Falta</strong></td>
+          <td>Descontado do percentual de frequência do aluno e listado com data e período no relatório.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <ol class="steps" start="7">
+      <li><strong>Salvar registro:</strong> Clique no botão <span class="ui-pill ui-pri">💾 Salvar Chamada</span> localizado no <strong>início do formulário</strong> (barra superior da lista de alunos). Uma notificação verde confirmará a quantidade de alunos salvos.</li>
+    </ol>
+
+    <div class="callout">
+      <strong>Edição de Chamada Existente:</strong> Se precisar corrigir a frequência de um dia anterior, basta selecionar novamente a mesma <strong>Turma</strong>, <strong>Data</strong> e <strong>Período</strong>. O sistema exibirá o aviso <em>"Chamada já registrada — editando"</em>, carregará as marcações anteriores e permitirá atualizar e clicar novamente em <span class="ui-pill ui-pri">💾 Salvar Chamada</span>.
+    </div>
+  </section>
+
+  <!-- SEÇÃO 3: EXCLUIR FREQUÊNCIA -->
+  <section class="card" id="excluir">
+    <div class="sec-header">
+      <div class="sec-num">3</div>
+      <h2>Como Excluir a Frequência Diária do Período</h2>
+    </div>
+    <p>Caso uma chamada tenha sido lançada em data, turma ou período incorretos, você pode apagar todo o registro daquele período específico:</p>
+
+    <ol class="steps">
+      <li>Na aba <span class="ui-pill">📋 Frequência</span>, selecione a <strong>Turma</strong>, a <strong>Data</strong> e o <strong>Período</strong> (<span class="ui-pill">☀️ Manhã</span> ou <span class="ui-pill">🌇 Tarde</span>) cuja chamada deseja apagar.</li>
+      <li>Verifique se o botão vermelho <span class="ui-pill ui-del">🗑️ Excluir frequência do período</span> está visível na barra superior ao lado de <em>Marcar Todos como Presente</em> (ele aparece sempre que houver registros salvos para aquela sessão).</li>
+      <li>Clique em <span class="ui-pill ui-del">🗑️ Excluir frequência do período</span>.</li>
+      <li>Uma <strong>janela popup de confirmação</strong> será aberta exibindo o nome da turma, o período, a data selecionada e o total exato de registros que serão removidos.</li>
+      <li>Clique em <span class="ui-pill ui-del">Sim, excluir frequência</span> para confirmar a remoção definitiva ou em <span class="ui-pill">Cancelar</span> para manter os dados intactos.</li>
+    </ol>
+
+    <div class="callout warn">
+      <strong>Atenção:</strong> A exclusão remove apenas os lançamentos do <strong>período selecionado</strong> (Manhã <em>ou</em> Tarde) na data escolhida, preservando o outro período do mesmo dia e todas as demais datas da turma.
+    </div>
+  </section>
+
+  <!-- SEÇÃO 4: RELATÓRIOS E FILTROS -->
+  <section class="card" id="relatorios">
+    <div class="sec-header">
+      <div class="sec-num">4</div>
+      <h2>Como Gerar Relatórios Aplicando os Filtros</h2>
+    </div>
+    <p>Para consultar o consolidado de presenças, faltas, atrasos e percentuais dos alunos, acesse a aba <span class="ui-pill">📊 Consulta e Relatórios</span> no menu superior.</p>
+
+    <h3>A) Aplicando os Filtros de Pesquisa</h3>
+    <p>Você pode combinar um ou mais filtros na barra superior para refinar os resultados em tempo real:</p>
+    <ol class="steps">
+      <li><strong>Turma:</strong> Filtre uma turma específica ou mantenha em <em>"Todas as turmas"</em>.</li>
+      <li><strong>Aluno:</strong> Selecione um estudante específico da turma escolhida (ou deixe em <em>"Todos"</em>).</li>
+      <li><strong>Buscar nome:</strong> Digite parte do nome do aluno para localizar rapidamente sem precisar abrir a lista.</li>
+      <li><strong>Período:</strong> Escolha entre <em>"Ambos"</em>, <em>"Manhã"</em> ou <em>"Tarde"</em> para isolar turnos específicos.</li>
+      <li><strong>Data inicial e Data final:</strong> Defina um intervalo de datas (ex.: fechamento mensal ou bimestral) para calcular a frequência apenas dentro daquele período.</li>
+    </ol>
+
+    <h3>B) Interpretação dos Indicadores e Exportação em PDF</h3>
+    <div class="formula-box">
+      Percentual de Frequência (%) = [ (Presenças + Atrasos) ÷ Total de Aulas ] × 100
+    </div>
+    <ol class="steps">
+      <li>Na tabela de resultados, verifique as colunas <strong>Aulas</strong>, <strong>P</strong> (Presenças), <strong>T</strong> (Atrasos), <strong>F</strong> (Faltas), <strong>Freq. %</strong> e o detalhamento cronológico em <strong>Faltas e Atrasos</strong> (com data e turno de cada ocorrência).</li>
+      <li>Alunos com frequência inferior a <strong>75%</strong> são destacados automaticamente em <strong>vermelho</strong> na coluna <em>Freq.</em></li>
+      <li>Para gerar o documento oficial, clique no botão <span class="ui-pill ui-pri">⬇ Exportar PDF</span> no canto superior direito da tabela.</li>
+      <li>O arquivo <strong><code>relatorio-frequencia.pdf</code></strong> será baixado automaticamente em formato paisagem (A4), contendo no cabeçalho os filtros aplicados e a data/hora de emissão.</li>
+    </ol>
+
+    <div class="callout danger">
+      <strong>Importante sobre Armazenamento Local:</strong> Todos os dados ficam gravados localmente no navegador utilizado. Caso utilize outro computador ou limpe os dados do navegador, solicite ao Administrador a restauração do arquivo de backup (JSON).
+    </div>
+  </section>
+
+  <footer>
+    Manual de Operação do Docente — Sistema Controle de Frequência
+  </footer>
+</div>
+
+</body>
+</html>
